@@ -1,0 +1,21 @@
+{
+  "name": "desktop-ide",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev:web",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:desktop": "concurrently \"npm run dev:web\" \"wait-on http://localhost:3000 && npm run start -w apps/desktop\"",
+    "build": "npm run build -w apps/web && npm run build -w apps/desktop",
+    "start:desktop": "npm run start -w apps/desktop"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "wait-on": "^7.2.0"
+  }
+}
