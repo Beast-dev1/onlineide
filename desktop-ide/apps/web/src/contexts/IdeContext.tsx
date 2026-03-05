@@ -33,9 +33,18 @@ export interface IdeContextValue {
   fileTree: FileTreeNode;
   selectedFileId: string | null;
   expandedFolderIds: Set<string>;
+  openFileIds: string[];
+  activeFileId: string | null;
+  fileContents: Record<string, string>;
+  dirtyFileIds: Set<string>;
   setFileTree: React.Dispatch<React.SetStateAction<FileTreeNode>>;
   setSelectedFileId: (id: string | null) => void;
   setExpandedFolderIds: React.Dispatch<React.SetStateAction<Set<string>>>;
+  setFileContent: (id: string, content: string) => void;
+  openFile: (id: string) => void;
+  closeFile: (id: string) => void;
+  setActiveFileId: (id: string | null) => void;
+  saveFile: (id: string) => Promise<void>;
   addNode: (parentId: string, name: string, type: FileTreeNodeType) => FileTreeNode | null;
   renameNode: (id: string, newName: string) => void;
   deleteNode: (id: string) => void;
@@ -118,6 +127,10 @@ export function IdeProvider({ children }: { children: React.ReactNode }) {
   );
   const [selectedFileId, setSelectedFileId] = React.useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = React.useState<Set<string>>(() => new Set(['root', 'f1']));
+  const [openFileIds, setOpenFileIds] = React.useState<string[]>([]);
+  const [activeFileId, setActiveFileId] = React.useState<string | null>(null);
+  const [fileContents, setFileContentsState] = React.useState<Record<string, string>>({});
+  const [dirtyFileIds, setDirtyFileIds] = React.useState<Set<string>>(new Set());
 
   const setFileTree = React.useCallback((updater: React.SetStateAction<FileTreeNode>) => {
     setFileTreeState((prev) => {
@@ -130,6 +143,59 @@ export function IdeProvider({ children }: { children: React.ReactNode }) {
     (id: string, root?: FileTreeNode) => findNode(root ?? fileTree, id),
     [fileTree]
   );
+
+  const setFileContent = React.useCallback((id: string, content: string) => {
+    setFileContentsState((prev) => ({ ...prev, [id]: content }));
+    setDirtyFileIds((prev) => new Set(prev).add(id));
+  }, []);
+
+  const openFile = React.useCallback(
+    (id: string) => {
+      const node = findNode(fileTree, id);
+      if (!node || node.type !== 'file') return;
+      setSelectedFileId(id);
+      setOpenFileIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setActiveFileId(id);
+      setFileContentsState((prev) => {
+        if (id in prev) return prev;
+        return { ...prev, [id]: '' };
+      });
+    },
+    [fileTree]
+  );
+
+  const closeFile = React.useCallback((id: string) => {
+    setOpenFileIds((prev) => prev.filter((f) => f !== id));
+    setActiveFileId((prev) => (prev === id ? null : prev));
+    setSelectedFileId((prev) => (prev === id ? null : prev));
+    setFileContentsState((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setDirtyFileIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const saveFile = React.useCallback(async (id: string) => {
+    const content = fileContents[id] ?? '';
+    const node = findNode(fileTree, id);
+    const path = node ? node.name : id;
+    const res = await fetch('/api/files/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileId: id, path, content }),
+    });
+    if (!res.ok) throw new Error('Save failed');
+    setDirtyFileIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, [fileTree, fileContents]);
 
   const addNode = React.useCallback(
     (parentId: string, name: string, type: FileTreeNodeType): FileTreeNode | null => {
@@ -162,6 +228,18 @@ export function IdeProvider({ children }: { children: React.ReactNode }) {
     (id: string) => {
       if (id === 'root') return;
       setSelectedFileId((prev) => (prev === id ? null : prev));
+      setOpenFileIds((prev) => prev.filter((f) => f !== id));
+      setActiveFileId((prev) => (prev === id ? null : prev));
+      setFileContentsState((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      setDirtyFileIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
       setFileTree((prev) => {
         const copy = cloneTree(prev);
         deleteNodeInTree(copy, id);
@@ -176,9 +254,18 @@ export function IdeProvider({ children }: { children: React.ReactNode }) {
       fileTree,
       selectedFileId,
       expandedFolderIds,
+      openFileIds,
+      activeFileId,
+      fileContents,
+      dirtyFileIds,
       setFileTree,
       setSelectedFileId,
       setExpandedFolderIds,
+      setFileContent,
+      openFile,
+      closeFile,
+      setActiveFileId,
+      saveFile,
       addNode,
       renameNode,
       deleteNode,
@@ -188,7 +275,15 @@ export function IdeProvider({ children }: { children: React.ReactNode }) {
       fileTree,
       selectedFileId,
       expandedFolderIds,
+      openFileIds,
+      activeFileId,
+      fileContents,
+      dirtyFileIds,
       setFileTree,
+      setFileContent,
+      openFile,
+      closeFile,
+      saveFile,
       addNode,
       renameNode,
       deleteNode,

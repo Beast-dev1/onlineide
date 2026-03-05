@@ -68,6 +68,7 @@ export function FileTree() {
     addNode,
     renameNode,
     deleteNode,
+    openFile,
   } = useIde();
 
   const onToggle = React.useCallback((id: string) => {
@@ -122,7 +123,10 @@ export function FileTree() {
             selectedFileId={selectedFileId}
             expandedFolderIds={expandedFolderIds}
             onToggle={onToggle}
-            onSelect={setSelectedFileId}
+            onSelect={(id) => {
+              setSelectedFileId(id);
+              openFile(id);
+            }}
             onRename={onRename}
             onDelete={deleteNode}
           />
