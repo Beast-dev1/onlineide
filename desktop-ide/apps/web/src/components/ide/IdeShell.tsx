@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import { IdeProvider } from '@/contexts/IdeContext';
 import MenuBar from './MenuBar';
 import Sidebar from './Sidebar';
 import EditorArea from './EditorArea';
@@ -34,10 +35,11 @@ export default function IdeShell() {
   }, [onMouseUp, onMouseMove]);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <MenuBar />
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
+    <IdeProvider>
+      <div className="flex h-screen flex-col overflow-hidden">
+        <MenuBar />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-hidden">
             <EditorArea />
@@ -59,5 +61,6 @@ export default function IdeShell() {
         </div>
       </div>
     </div>
+    </IdeProvider>
   );
 }

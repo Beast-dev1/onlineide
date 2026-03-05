@@ -13,7 +13,7 @@ Desktop IDE – Phase 1 (Foundation and Core IDE).
   - **packages/ui** – Shared UI components
   - **packages/utils** – Shared utilities
 
-## Run (Phase 1.1)
+## Run
 
 ```bash
 cd desktop-ide
@@ -22,6 +22,10 @@ npm run dev:desktop
 ```
 
 Desktop window opens and loads the Next.js app. For dev, Next runs on port 3000 and Electron loads it.
+
+- **Phase 1.1** — Project scaffolding and desktop shell (monorepo, Electron + Next.js).
+- **Phase 1.2** — IDE application shell: menu bar, resizable layout (Explorer sidebar, editor area, bottom Terminal/Output panel with drag-to-resize).
+- **Phase 1.3** — Shared UI package (`packages/ui`): `Button`, `Panel`, `TabBar`, `MenuButton`, `Icon`; IDE shell refactored to use them.
 
 ## Scripts
 
